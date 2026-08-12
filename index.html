@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zadanie, pokazowe, Jaśmina Kasenko na podstawie platformy</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 500px;
+    margin: 20px auto;
+    padding: 0 15px;
+    line-height: 1.4;
+  }
+  h1 {
+    font-size: 22px;
+    margin-bottom: 5px;
+  }
+  .sub {
+    color: #555;
+    margin-bottom: 20px;
+  }
+  .stamps {
+    margin-bottom: 15px;
+  }
+  .stamp {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border: 1px solid #999;
+    text-align: center;
+    line-height: 28px;
+    margin-right: 4px;
+    font-size: 13px;
+  }
+  .stamp.ok { background: #cfc; border-color: #090; }
+  .stamp.bad { background: #fcc; border-color: #900; }
+  .stamp.now { border: 2px solid #000; }
+  .card {
+    border: 1px solid #ccc;
+    padding: 15px;
+    margin-bottom: 15px;
+  }
+  .qcount {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 10px;
+  }
+  .sentence {
+    font-size: 18px;
+    margin-bottom: 15px;
+  }
+  .gap {
+    border-bottom: 2px solid #000;
+    padding: 0 4px;
+    font-weight: bold;
+  }
+  .gap.ok { color: green; border-color: green; }
+  .gap.bad { color: red; border-color: red; text-decoration: line-through; }
+  .opt {
+    display: block;
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    border: 1px solid #999;
+    background: #f5f5f5;
+    text-align: left;
+  }
+  .opt:hover { background: #eee; }
+  .opt.disabled { opacity: 0.6; pointer-events: none; }
+  .opt.correct { background: #cfc; border-color: green; }
+  .opt.wrong { background: #fcc; border-color: red; }
+  .feedback {
+    margin-top: 12px;
+    padding: 10px;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #dfd; }
+  .feedback.bad { background: #fdd; }
+  .next-btn, .restart-btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    font-size: 16px;
+    cursor: pointer;
+    border: 1px solid #333;
+    background: #333;
+    color: white;
+  }
+  .next-btn { display: none; }
+  .next-btn.show { display: block; }
+  .restart-btn {
+    background: white;
+    color: #333;
+  }
+  .result-score {
+    font-size: 40px;
+    font-weight: bold;
+    text-align: center;
+    margin: 10px 0;
+  }
+  .breakdown {
+    margin: 15px 0;
+  }
+  .breakdown div {
+    margin-bottom: 6px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Zakazy, rady i brak obowiązku</h1>
+<p class="sub">Complete the sentences:</p>
+
+<div class="stamps" id="stamps"></div>
+<div class="card" id="card"></div>
+
+<script>
+const DATA = [
+  {
+    sentence: ["You", "leave now. The lesson is still on."],
+    correct: "can't",
+    options: ["can't", "mustn't", "shouldn't"],
+    explain: "Nie wolno teraz wyjść - to zakaz wynikający z sytuacji (lekcja trwa)."
+  },
+  {
+    sentence: ["She", "lie to her parents. It's absolutely forbidden for her."],
+    correct: "mustn't",
+    options: ["mustn't", "can't", "shouldn't"],
+    explain: "„Absolutely forbidden” to bardzo mocny zakaz - dokładnie znaczenie mustn't."
+  },
+  {
+    sentence: ["We", "drink so much coffee. It's not healthy."],
+    correct: "shouldn't",
+    options: ["shouldn't", "mustn't", "don't have to"],
+    explain: "To rada, nie zakaz - picie kawy jest niezdrowe, ale nie zabronione."
+  },
+  {
+    sentence: ["He", "be at work, I haven't seen him and I'm not sure."],
+    correct: "might not / may not",
+    options: ["might not / may not", "can't", "mustn't"],
+    explain: "Mówiący nie jest pewien - to przypuszczenie, nie zakaz ani pewność."
+  },
+  {
+    sentence: ["I", "find my scarf. Where is it?"],
+    correct: "can't",
+    options: ["can't", "mustn't", "don't have to"],
+    explain: "Brak możliwości znalezienia czegoś - can't opisuje niemożność."
+  },
+  {
+    sentence: ["You", "forget about your PE outfit for tomorrow. It's very important."],
+    correct: "mustn't",
+    options: ["mustn't", "shouldn't", "can't"],
+    explain: "„Very important” + kontekst obowiązku szkolnego = stanowczy zakaz zapominania."
+  },
+  {
+    sentence: ["I", "be at the meeting. I have to check."],
+    correct: "might not / may not",
+    options: ["might not / may not", "don't have to", "can't"],
+    explain: "„I have to check” pokazuje niepewność - mówiący nie wie na pewno."
+  },
+  {
+    sentence: ["She", "stay up so late. It makes her really tired in the morning."],
+    correct: "shouldn't",
+    options: ["shouldn't", "mustn't", "can't"],
+    explain: "Konsekwencja (zmęczenie) sugeruje radę, a nie zakaz."
+  },
+  {
+    sentence: ["You", "come to my room. I don't want to see you right now."],
+    correct: "can't",
+    options: ["can't", "mustn't", "shouldn't"],
+    explain: "Decyzja mówiącego wprowadza zakaz sytuacyjny - typowe użycie can't."
+  },
+  {
+    sentence: ["They", "do it now. They have plenty of time."],
+    correct: "don't have to",
+    options: ["don't have to", "shouldn't", "mustn't"],
+    explain: "Mają dużo czasu, więc nie ma obowiązku robić tego teraz - brak konieczności."
+  }
+];
+
+let current = 0;
+let answered = new Array(DATA.length).fill(null);
+
+function renderStamps() {
+  const el = document.getElementById('stamps');
+  el.innerHTML = '';
+  DATA.forEach((q, i) => {
+    const s = document.createElement('span');
+    s.className = 'stamp';
+    if (i === current) s.classList.add('now');
+    if (answered[i]) {
+      s.classList.add(answered[i].isCorrect ? 'ok' : 'bad');
+      s.textContent = answered[i].isCorrect ? '✓' : '✕';
+    } else {
+      s.textContent = i + 1;
+    }
+    el.appendChild(s);
+  });
+}
+
+function renderQuestion() {
+  const q = DATA[current];
+  const card = document.getElementById('card');
+  const prev = answered[current];
+
+  card.innerHTML = `
+    <div class="qcount">Pytanie ${current + 1} z ${DATA.length}</div>
+    <div class="sentence">
+      ${q.sentence[0]}
+      <span class="gap ${prev ? (prev.isCorrect ? 'ok' : 'bad') : ''}" id="gap">
+        ${prev ? prev.picked : '......'}
+      </span>
+      ${q.sentence[1]}
+    </div>
+    <div id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn">${current === DATA.length - 1 ? 'Zobacz wynik' : 'Dalej'}</button>
+  `;
+
+  const optionsEl = document.getElementById('options');
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = opt;
+    btn.onclick = () => selectOption(opt);
+    optionsEl.appendChild(btn);
+  });
+
+  if (prev) showFeedback(prev.picked);
+
+  document.getElementById('nextBtn').onclick = goNext;
+  renderStamps();
+}
+
+function selectOption(picked) {
+  const q = DATA[current];
+  const isCorrect = picked === q.correct;
+  answered[current] = { picked, isCorrect };
+  showFeedback(picked);
+  renderStamps();
+}
+
+function showFeedback(picked) {
+  const q = DATA[current];
+  const isCorrect = picked === q.correct;
+
+  document.querySelectorAll('#options .opt').forEach(btn => {
+    btn.classList.add('disabled');
+    if (btn.textContent === q.correct) btn.classList.add('correct');
+    if (btn.textContent === picked && !isCorrect) btn.classList.add('wrong');
+  });
+
+  const gap = document.getElementById('gap');
+  gap.textContent = picked;
+  gap.className = 'gap ' + (isCorrect ? 'ok' : 'bad');
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback show ' + (isCorrect ? 'ok' : 'bad');
+  fb.innerHTML = isCorrect
+    ? '<b>Dobrze.</b> ' + q.explain
+    : '<b>Poprawnie: ' + q.correct + '.</b> ' + q.explain;
+
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function goNext() {
+  if (current < DATA.length - 1) {
+    current++;
+    renderQuestion();
+  } else {
+    renderResults();
+  }
+}
+
+function renderResults() {
+  const score = answered.filter(a => a && a.isCorrect).length;
+  const card = document.getElementById('card');
+
+  const cats = {};
+  DATA.forEach((q, i) => {
+    if (!cats[q.correct]) cats[q.correct] = { ok: 0, total: 0 };
+    cats[q.correct].total++;
+    if (answered[i] && answered[i].isCorrect) cats[q.correct].ok++;
+  });
+
+  let breakdown = '';
+  for (const [name, v] of Object.entries(cats)) {
+    breakdown += `<div>${name}: ${v.ok}/${v.total}</div>`;
+  }
+
+  card.innerHTML = `
+    <div class="result-score">${score}/${DATA.length}</div>
+    <p style="text-align:center">${score === DATA.length ? 'Komplet - dobra robota.' : 'Sprawdź, co powtórzyć.'}</p>
+    <div class="breakdown">${breakdown}</div>
+    <button class="restart-btn" id="restartBtn">Spróbuj jeszcze raz</button>
+  `;
+
+  document.getElementById('restartBtn').onclick = () => {
+    current = 0;
+    answered = new Array(DATA.length).fill(null);
+    renderQuestion();
+  };
+
+  document.getElementById('stamps').innerHTML = '';
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
